@@ -1,6 +1,8 @@
 package com.calculator.guard
 
 import android.accessibilityservice.AccessibilityService
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -10,6 +12,21 @@ class InstallGuardService : AccessibilityService() {
     private var lastActionAt = 0L
     private var attempts = 0
     private var visited = 0
+    private var pendingMarketPackage: String? = null
+    private var pendingMarketUntil = 0L
+    private val handler = Handler(Looper.getMainLooper())
+    private val pendingMarketCheck = object : Runnable {
+        override fun run() {
+            val pkg = pendingMarketPackage ?: return
+            if (SystemClock.uptimeMillis() >= pendingMarketUntil) {
+                val rootPackage = rootInActiveWindow?.packageName?.toString()?.lowercase()
+                if (rootPackage == pkg) performGlobalAction(GLOBAL_ACTION_BACK)
+                clearPendingMarketInstall()
+                return
+            }
+            if (!tryCancelPendingMarketInstall()) handler.postDelayed(this, 100L)
+        }
+    }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null) return
@@ -23,9 +40,19 @@ class InstallGuardService : AccessibilityService() {
             type == AccessibilityEvent.TYPE_VIEW_CLICKED &&
             isInstallAction(event)
         ) {
-            performGlobalAction(GLOBAL_ACTION_BACK)
+            pendingMarketPackage = pkg.lowercase()
+            pendingMarketUntil = SystemClock.uptimeMillis() + MARKET_CANCEL_WINDOW_MS
             attempts = 0
+            handler.removeCallbacks(pendingMarketCheck)
+            if (!tryCancelPendingMarketInstall()) {
+                blockInstaller()
+                handler.postDelayed(pendingMarketCheck, 100L)
+            }
             return
+        }
+
+        if (isMarketPackage(pkg) && pendingMarketPackage == pkg.lowercase()) {
+            if (tryCancelPendingMarketInstall()) return
         }
 
         if (type != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
@@ -34,10 +61,11 @@ class InstallGuardService : AccessibilityService() {
             return
         }
 
+        val maxAttempts = if (isMarketPackage(pkg)) 30 else 6
         if (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             attempts = 0
         } else {
-            if (attempts >= 6) return
+            if (attempts >= maxAttempts) return
         }
 
         val now = SystemClock.uptimeMillis()
@@ -73,7 +101,27 @@ class InstallGuardService : AccessibilityService() {
         }
         return text.contains("install") || text.contains("نصب") ||
             text.contains("بهروزرسانی") || text.contains("بروزرسانی") ||
-            text.contains("update")
+            text.contains("update") || text.contains("download") ||
+            text.contains("دانلود") || text.contains("دریافت")
+    }
+
+    private fun tryCancelPendingMarketInstall(): Boolean {
+        val pkg = pendingMarketPackage ?: return false
+        if (SystemClock.uptimeMillis() >= pendingMarketUntil) return false
+        val root = rootInActiveWindow ?: return false
+        if (root.packageName?.toString()?.lowercase() != pkg) return false
+
+        visited = 0
+        val cancel = findCancel(root, 0) ?: return false
+        if (!click(cancel)) return false
+        clearPendingMarketInstall()
+        return true
+    }
+
+    private fun clearPendingMarketInstall() {
+        pendingMarketPackage = null
+        pendingMarketUntil = 0L
+        handler.removeCallbacks(pendingMarketCheck)
     }
 
     private fun blockInstaller() {
@@ -92,7 +140,10 @@ class InstallGuardService : AccessibilityService() {
         visited = 0
         val cancel = findCancel(root, 0)
         if (requiresCancel && cancel == null) return
-        if (cancel != null && click(cancel)) return
+        if (cancel != null && click(cancel)) {
+            if (isMarket) clearPendingMarketInstall()
+            return
+        }
 
         performGlobalAction(GLOBAL_ACTION_BACK)
     }
@@ -103,7 +154,7 @@ class InstallGuardService : AccessibilityService() {
     }
 
     private fun scanTexts(node: AccessibilityNodeInfo, result: ScanResult, depth: Int) {
-        if (depth > 50 || visited > 800 || result.uninstall) return
+        if (depth > 50 || visited > 800) return
         visited++
 
         val text = ((node.text?.toString() ?: "") + " " +
@@ -121,7 +172,10 @@ class InstallGuardService : AccessibilityService() {
                     text.contains("نصب") ||
                     text.contains("بهروزرسانی") ||
                     text.contains("بروزرسانی") ||
-                    text.contains("update")
+                    text.contains("update") ||
+                    text.contains("download") ||
+                    text.contains("دانلود") ||
+                    text.contains("دریافت")
                 )
             if (isInstall) result.install = true
         }
@@ -129,7 +183,6 @@ class InstallGuardService : AccessibilityService() {
         for (i in 0 until node.childCount) {
             val child = node.getChild(i) ?: continue
             scanTexts(child, result, depth + 1)
-            if (result.uninstall) return
         }
     }
 
@@ -147,8 +200,15 @@ class InstallGuardService : AccessibilityService() {
             }
         }
 
-        val text = node.text?.toString()?.trim()?.lowercase()
-        if (!text.isNullOrEmpty() && text in CANCEL_TEXTS && node.isVisibleToUser) {
+        val text = (node.text?.toString() ?: "")
+            .replace("\u200c", "")
+            .trim()
+            .lowercase()
+        val description = (node.contentDescription?.toString() ?: "")
+            .replace("\u200c", "")
+            .trim()
+            .lowercase()
+        if (node.isVisibleToUser && (text in CANCEL_TEXTS || description in CANCEL_TEXTS)) {
             return node
         }
 
@@ -174,15 +234,25 @@ class InstallGuardService : AccessibilityService() {
     }
 
     companion object {
+        private const val MARKET_CANCEL_WINDOW_MS = 5_000L
+
         private val MARKET_PACKAGES = setOf(
             "ir.mservices.market",
-            "com.farsitel.bazaar"
+            "com.farsitel.bazaar",
+            "com.android.vending"
         )
 
         private val CANCEL_TEXTS = setOf(
             "cancel",
+            "cancel download",
+            "cancel install",
+            "cancel update",
             "انصراف",
             "لغو",
+            "لغو دانلود",
+            "لغو نصب",
+            "لغو دریافت",
+            "بازگشت",
             "خیر",
             "no",
             "don't install",
