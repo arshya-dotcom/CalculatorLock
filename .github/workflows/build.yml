@@ -31,6 +31,12 @@ jobs:
           "$SDKM" --sdk_root="$SDK" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
           echo "$(dirname "$SDKM")" >> "$GITHUB_PATH"
 
+      - name: Cache debug keystore
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: android-debug-keystore-v1
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
@@ -44,13 +50,20 @@ jobs:
           name: calculator-lock-apk
           path: app/build/outputs/apk/debug/app-debug.apk
 
-      - name: Publish APK to private GitHub release
+      - name: Publish APK to GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="build-${GITHUB_RUN_ID}"
           cp app/build/outputs/apk/debug/app-debug.apk calculator-lock.apk
+          gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq '.[].tagName' |
+            while read -r tag; do
+              if [ -n "$tag" ]; then
+                gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
+              fi
+            done
+          TAG="build-${GITHUB_RUN_ID}"
           gh release create "$TAG" calculator-lock.apk \
             --repo "$GITHUB_REPOSITORY" \
-            --title "Calculator Lock build ${GITHUB_RUN_NUMBER}" \
-            --notes "Private APK build for this repository."
+            --title "Calculator Lock" \
+            --notes "Android APK" \
+            --latest

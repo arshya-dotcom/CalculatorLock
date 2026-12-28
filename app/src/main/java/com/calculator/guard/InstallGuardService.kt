@@ -16,14 +16,23 @@ class InstallGuardService : AccessibilityService() {
         if (!Prefs.isLocked(this)) return
 
         val type = event.eventType
+        val pkg = event.packageName?.toString() ?: return
+        if (!isInstallerPackage(pkg)) return
+
+        if (isMarketPackage(pkg) &&
+            type == AccessibilityEvent.TYPE_VIEW_CLICKED &&
+            isInstallAction(event)
+        ) {
+            performGlobalAction(GLOBAL_ACTION_BACK)
+            attempts = 0
+            return
+        }
+
         if (type != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
             type != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
         ) {
             return
         }
-
-        val pkg = event.packageName?.toString() ?: return
-        if (!isInstallerPackage(pkg)) return
 
         if (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             attempts = 0
@@ -41,22 +50,48 @@ class InstallGuardService : AccessibilityService() {
 
     override fun onInterrupt() {}
 
-    private fun isInstallerPackage(pkg: String): Boolean =
-        pkg.lowercase().contains("packageinstaller")
+    private fun isInstallerPackage(pkg: String): Boolean {
+        val normalized = pkg.lowercase()
+        return normalized.contains("installer") ||
+            isPermissionControllerPackage(normalized) ||
+            isMarketPackage(normalized)
+    }
+
+    private fun isPermissionControllerPackage(pkg: String): Boolean =
+        pkg.lowercase().contains("permissioncontroller")
+
+    private fun isMarketPackage(pkg: String): Boolean =
+        pkg.lowercase() in MARKET_PACKAGES
+
+    private fun isInstallAction(event: AccessibilityEvent): Boolean {
+        val text = (event.text.joinToString(" ") + " " +
+            (event.contentDescription?.toString() ?: ""))
+            .replace("\u200c", "")
+            .lowercase()
+        if (text.contains("uninstall") || text.contains("حذف") || text.contains("卸载")) {
+            return false
+        }
+        return text.contains("install") || text.contains("نصب") ||
+            text.contains("بهروزرسانی") || text.contains("بروزرسانی") ||
+            text.contains("update")
+    }
 
     private fun blockInstaller() {
         val root = rootInActiveWindow ?: return
         val rootPkg = root.packageName?.toString() ?: return
         if (!isInstallerPackage(rootPkg)) return
 
+        val isMarket = isMarketPackage(rootPkg)
+        val requiresCancel = isMarket || isPermissionControllerPackage(rootPkg)
         visited = 0
         val scan = ScanResult()
         scanTexts(root, scan, 0)
-        if (scan.uninstall) return
+        if (scan.uninstall && !isMarket) return
         if (!scan.install) return
 
         visited = 0
         val cancel = findCancel(root, 0)
+        if (requiresCancel && cancel == null) return
         if (cancel != null && click(cancel)) return
 
         performGlobalAction(GLOBAL_ACTION_BACK)
@@ -72,20 +107,22 @@ class InstallGuardService : AccessibilityService() {
         visited++
 
         val text = ((node.text?.toString() ?: "") + " " +
-            (node.contentDescription?.toString() ?: "")).lowercase()
+            (node.contentDescription?.toString() ?: ""))
+            .replace("\u200c", "")
+            .lowercase()
 
         if (text.isNotBlank()) {
             val isUninstall = text.contains("uninstall") ||
                 text.contains("حذف") ||
                 text.contains("卸载")
-            if (isUninstall) {
-                result.uninstall = true
-                return
-            }
-            val isInstall = text.contains("install") ||
-                text.contains("نصب") ||
-                text.contains("بهروزرسانی") ||
-                text.contains("update")
+            if (isUninstall) result.uninstall = true
+            val isInstall = !isUninstall && (
+                text.contains("install") ||
+                    text.contains("نصب") ||
+                    text.contains("بهروزرسانی") ||
+                    text.contains("بروزرسانی") ||
+                    text.contains("update")
+                )
             if (isInstall) result.install = true
         }
 
@@ -137,6 +174,11 @@ class InstallGuardService : AccessibilityService() {
     }
 
     companion object {
+        private val MARKET_PACKAGES = setOf(
+            "ir.mservices.market",
+            "com.farsitel.bazaar"
+        )
+
         private val CANCEL_TEXTS = setOf(
             "cancel",
             "انصراف",

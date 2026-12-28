@@ -1,10 +1,13 @@
 package com.calculator.guard
 
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.HapticFeedbackConstants
 import android.view.View
+import android.view.accessibility.AccessibilityManager
 import android.widget.TextView
 import android.widget.Toast
 import java.math.BigDecimal
@@ -163,9 +166,27 @@ class MainActivity : Activity() {
 
     private fun toggleGuard() {
         val wasLocked = Prefs.isLocked(this)
+        if (!wasLocked && !isGuardServiceEnabled()) {
+            Toast.makeText(this, R.string.service_off, Toast.LENGTH_LONG).show()
+            startActivity(Intent(this, GuardSettingsActivity::class.java))
+            return
+        }
+
         Prefs.setLocked(this, !wasLocked)
         val message = if (wasLocked) R.string.guard_unlocked_toast else R.string.guard_locked_toast
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun isGuardServiceEnabled(): Boolean {
+        val manager = getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
+            ?: return false
+        val services = manager.getEnabledAccessibilityServiceList(
+            AccessibilityServiceInfo.FEEDBACK_ALL_MASK
+        )
+        return services.any {
+            val info = it.resolveInfo?.serviceInfo ?: return@any false
+            info.packageName == packageName && info.name == InstallGuardService::class.java.name
+        }
     }
 
     private fun resetAll() {
