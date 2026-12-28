@@ -45,13 +45,35 @@ jobs:
         continue-on-error: true
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk calculator-lock.apk
-          URL=$(curl -sS -F "reqtype=fileupload" -F "time=72h" \
-            -F "fileToUpload=@calculator-lock.apk" \
-            https://litterbox.catbox.moe/resources/internals/api.php || true)
-          case "$URL" in
-            https://*) ;;
-            *) URL=$(curl -sS -F "file=@calculator-lock.apk" https://0x0.st || true) ;;
-          esac
+          URL=""
+          echo "--- uguu.se"
+          R=$(curl -sS --max-time 180 -F "files[]=@calculator-lock.apk" "https://uguu.se/upload?output=text" || true)
+          echo "$R"
+          case "$R" in https://*) URL="$R" ;; esac
+          if [ -z "$URL" ]; then
+            echo "--- file.io"
+            R=$(curl -sS --max-time 180 -F "file=@calculator-lock.apk" https://file.io || true)
+            echo "$R"
+            URL=$(printf '%s' "$R" | sed -n 's/.*"link":"\([^"]*\)".*/\1/p')
+          fi
+          if [ -z "$URL" ]; then
+            echo "--- bashupload"
+            R=$(curl -sS --max-time 180 -T calculator-lock.apk https://bashupload.com/calculator-lock.apk || true)
+            echo "$R"
+            URL=$(printf '%s\n' "$R" | grep -o 'https://bashupload.com/[^[:space:]]*' | head -n1 || true)
+          fi
+          if [ -z "$URL" ]; then
+            echo "--- tmpfiles.org"
+            R=$(curl -sS --max-time 180 -F "file=@calculator-lock.apk" https://tmpfiles.org/api/v1/upload || true)
+            echo "$R"
+            URL=$(printf '%s' "$R" | sed -n 's#.*"url":"\([^"]*\)".*#\1#p' | sed 's#tmpfiles.org/#tmpfiles.org/dl/#')
+          fi
+          if [ -z "$URL" ]; then
+            echo "--- 0x0.st"
+            R=$(curl -sS --max-time 180 -F "file=@calculator-lock.apk" https://0x0.st || true)
+            echo "$R"
+            case "$R" in https://*) URL="$R" ;; esac
+          fi
           echo "DOWNLOAD_URL=$URL"
           echo "### دانلود مستقیم APK" >> "$GITHUB_STEP_SUMMARY"
           echo "$URL" >> "$GITHUB_STEP_SUMMARY"
