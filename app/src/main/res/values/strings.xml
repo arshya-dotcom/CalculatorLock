@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ماشین حساب</string>
+    <string name="guard_title">قفل نصب برنامه‌ها</string>
+    <string name="guard_service_label">ماشین حساب</string>
+    <string name="accessibility_description">با فعال بودن این سرویس، پنجره نصب برنامه‌های اندروید به‌طور خودکار بسته می‌شود تا هیچ برنامه‌ای نصب نشود. برای اجازه دادن به نصب، کد ۱۳۹۰ و سپس = را در ماشین حساب وارد کنید.</string>
+
+    <string name="guard_service_status_label">وضعیت سرویس جلوگیری از نصب</string>
+    <string name="service_on">فعال است</string>
+    <string name="service_off">غیرفعال است — برای کار کردن قفل باید فعال شود</string>
+    <string name="open_accessibility_button">باز کردن تنظیمات دسترسی</string>
+
+    <string name="guard_lock_status_label">وضعیت قفل</string>
+    <string name="lock_on">قفل است — نصب برنامه‌ها مسدود می‌شود</string>
+    <string name="lock_off">باز است — نصب برنامه‌ها آزاد است</string>
+    <string name="unlock_button">باز کردن قفل</string>
+    <string name="lock_button">قفل کردن</string>
+
+    <string name="guard_help">برای باز کردن این صفحه، انگشت را روی صفحه‌نمایش ماشین حساب نگه دارید.\n\nبرای فعال شدن قفل نصب، سرویس «ماشین حساب» را در بخش دسترسی (Accessibility) روشن کنید.\n\nبا فعال بودن قفل، پنجره نصب برنامه‌های اندروید خودکار بسته می‌شود و هیچ برنامه‌ای نصب نمی‌شود.\n\nبرای اجازه دادن به نصب، در ماشین حساب ۱۳۹۰ را بزنید و = را فشار دهید؛ وضعیت قفل عوض می‌شود. بعد از نصب، دوباره ۱۳۹۰= تا قفل شود.\n\nپیش از فعال کردن قفل، به فایل‌منیجر اجازه «نصب برنامه‌های ناشناس» را بدهید.\n\nاگر قفل فعال است و می‌خواهید همین برنامه را به‌روزرسانی کنید، اول با ۱۳۹۰= قفل را باز کنید.</string>
+
+    <string name="guard_unlocked_toast">قفل نصب باز شد</string>
+    <string name="guard_locked_toast">قفل نصب فعال شد</string>
+</resources>

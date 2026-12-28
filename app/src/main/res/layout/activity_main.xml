@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:layoutDirection="ltr"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1.4"
+        android:gravity="end|bottom"
+        android:orientation="vertical"
+        android:paddingLeft="12dp"
+        android:paddingRight="12dp"
+        android:paddingBottom="8dp">
+
+        <TextView
+            android:id="@+id/expression"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="start"
+            android:gravity="end"
+            android:maxLines="1"
+            android:textColor="@color/dim"
+            android:textSize="22sp" />
+
+        <TextView
+            android:id="@+id/result"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-light"
+            android:gravity="end"
+            android:maxLines="1"
+            android:text="0"
+            android:textColor="@color/text"
+            android:textSize="64sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="4"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/keyClear"
+                style="@style/CalcKeyFn"
+                android:tag="C"
+                android:text="C" />
+
+            <TextView
+                android:id="@+id/keyBack"
+                style="@style/CalcKeyFn"
+                android:tag="B"
+                android:text="⌫" />
+
+            <TextView
+                android:id="@+id/keyDiv"
+                style="@style/CalcKeyOp"
+                android:tag="÷"
+                android:text="÷" />
+
+            <TextView
+                android:id="@+id/keyMul"
+                style="@style/CalcKeyOp"
+                android:tag="×"
+                android:text="×" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/key7"
+                style="@style/CalcKey"
+                android:tag="7"
+                android:text="7" />
+
+            <TextView
+                android:id="@+id/key8"
+                style="@style/CalcKey"
+                android:tag="8"
+                android:text="8" />
+
+            <TextView
+                android:id="@+id/key9"
+                style="@style/CalcKey"
+                android:tag="9"
+                android:text="9" />
+
+            <TextView
+                android:id="@+id/keyMinus"
+                style="@style/CalcKeyOp"
+                android:tag="-"
+                android:text="−" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/key4"
+                style="@style/CalcKey"
+                android:tag="4"
+                android:text="4" />
+
+            <TextView
+                android:id="@+id/key5"
+                style="@style/CalcKey"
+                android:tag="5"
+                android:text="5" />
+
+            <TextView
+                android:id="@+id/key6"
+                style="@style/CalcKey"
+                android:tag="6"
+                android:text="6" />
+
+            <TextView
+                android:id="@+id/keyPlus"
+                style="@style/CalcKeyOp"
+                android:tag="+"
+                android:text="+" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/key1"
+                style="@style/CalcKey"
+                android:tag="1"
+                android:text="1" />
+
+            <TextView
+                android:id="@+id/key2"
+                style="@style/CalcKey"
+                android:tag="2"
+                android:text="2" />
+
+            <TextView
+                android:id="@+id/key3"
+                style="@style/CalcKey"
+                android:tag="3"
+                android:text="3" />
+
+            <TextView
+                android:id="@+id/keyEq"
+                style="@style/CalcKeyOp"
+                android:tag="="
+                android:text="=" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/keyDot"
+                style="@style/CalcKey"
+                android:tag="."
+                android:text="." />
+
+            <TextView
+                android:id="@+id/key0"
+                style="@style/CalcKey"
+                android:layout_weight="3"
+                android:tag="0"
+                android:text="0" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>
