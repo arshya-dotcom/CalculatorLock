@@ -5,6 +5,9 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -41,33 +44,13 @@ jobs:
           name: calculator-lock-apk
           path: app/build/outputs/apk/debug/app-debug.apk
 
-      - name: Make temporary download link
-        continue-on-error: true
+      - name: Publish APK to private GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          TAG="build-${GITHUB_RUN_ID}"
           cp app/build/outputs/apk/debug/app-debug.apk calculator-lock.apk
-          URL=""
-          echo "--- 0x0.st"
-          R=$(curl -sS -L --max-time 180 -F "file=@calculator-lock.apk" https://0x0.st || true)
-          echo "$R"
-          case "$R" in https://*) URL="$R" ;; esac
-          if [ -z "$URL" ]; then
-            echo "--- file.io"
-            R=$(curl -sS -L --max-time 180 -F "file=@calculator-lock.apk" https://file.io || true)
-            echo "$R"
-            URL=$(printf '%s' "$R" | sed -n 's/.*"link":"\([^"]*\)".*/\1/p')
-          fi
-          if [ -z "$URL" ]; then
-            echo "--- tmpfiles.org"
-            R=$(curl -sS --max-time 180 -F "file=@calculator-lock.apk" https://tmpfiles.org/api/v1/upload || true)
-            echo "$R"
-            URL=$(printf '%s' "$R" | sed -n 's#.*"url":"\([^"]*\)".*#\1#p')
-          fi
-          if [ -z "$URL" ]; then
-            echo "--- catbox.moe"
-            R=$(curl -sS -L --max-time 180 -F "reqtype=fileupload" -F "fileToUpload=@calculator-lock.apk" https://catbox.moe/user/api.php || true)
-            echo "$R"
-            case "$R" in https://*) URL="$R" ;; esac
-          fi
-          echo "DOWNLOAD_URL=$URL"
-          echo "### دانلود مستقیم APK" >> "$GITHUB_STEP_SUMMARY"
-          echo "$URL" >> "$GITHUB_STEP_SUMMARY"
+          gh release create "$TAG" calculator-lock.apk \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Calculator Lock build ${GITHUB_RUN_NUMBER}" \
+            --notes "Private APK build for this repository."
