@@ -48,6 +48,21 @@ class MainActivity : Activity() {
         }
 
         render()
+
+        if (Prefs.isLocked(this) && StoreVpnManager.isPrepared(this)) {
+            StoreVpnManager.start(this)
+        }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_VPN) {
+            if (resultCode == RESULT_OK) {
+                StoreVpnManager.start(this)
+            } else {
+                Toast.makeText(this, R.string.vpn_permission_denied, Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     private fun onKey(v: View) {
@@ -173,8 +188,22 @@ class MainActivity : Activity() {
         }
 
         Prefs.setLocked(this, !wasLocked)
-        val message = if (wasLocked) R.string.guard_unlocked_toast else R.string.guard_locked_toast
-        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+        if (wasLocked) {
+            StoreVpnManager.stop(this)
+            Toast.makeText(this, R.string.guard_unlocked_toast, Toast.LENGTH_SHORT).show()
+        } else {
+            requestStoreBlock()
+            Toast.makeText(this, R.string.guard_locked_toast, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun requestStoreBlock() {
+        val prepare = StoreVpnManager.prepareIntent(this)
+        if (prepare != null) {
+            startActivityForResult(prepare, REQUEST_VPN)
+        } else {
+            StoreVpnManager.start(this)
+        }
     }
 
     private fun isGuardServiceEnabled(): Boolean {
@@ -228,5 +257,6 @@ class MainActivity : Activity() {
     companion object {
         private const val SECRET_CODE = "1390"
         private const val ERROR = "Error"
+        private const val REQUEST_VPN = 1001
     }
 }
