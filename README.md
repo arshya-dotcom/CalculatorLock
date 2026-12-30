@@ -6,7 +6,7 @@
 
 **[دانلود آخرین نسخه (APK)](https://github.com/arshya-dotcom/CalculatorLock/releases/latest/download/calculator-lock.apk)** — [صفحهٔ نسخه‌ها](https://github.com/arshya-dotcom/CalculatorLock/releases)
 
-نسخهٔ ۱.۳ · اندروید ۸ به بالا · هر push روی `main` به‌صورت خودکار APK را می‌سازد و ریلیز قبلی را با جدید عوض می‌کند.
+نسخهٔ ۱.۴ · اندروید ۸ به بالا · هر push روی `main` به‌صورت خودکار APK را می‌سازد و ریلیز قبلی را با جدید عوض می‌کند.
 
 ## چه می‌کند
 

@@ -12,7 +12,7 @@ class StoreVpnService : VpnService() {
     private var worker: Thread? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (!Prefs.isLocked(this)) {
+        if (intent?.action == ACTION_STOP || !Prefs.isLocked(this)) {
             stopBlocking()
             stopSelf()
             return START_NOT_STICKY
@@ -86,15 +86,23 @@ class StoreVpnService : VpnService() {
         isActive = false
         val fd = tun
         tun = null
+        val thread = worker
+        worker = null
         try {
             fd?.close()
         } catch (_: IOException) {
         }
-        worker?.interrupt()
-        worker = null
+        thread?.interrupt()
+        try {
+            thread?.join(500)
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+        }
     }
 
     companion object {
+        const val ACTION_STOP = "com.calculator.guard.action.STOP_VPN"
+
         @Volatile
         var isActive: Boolean = false
             private set

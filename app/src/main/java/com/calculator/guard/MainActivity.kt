@@ -5,6 +5,8 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.accessibility.AccessibilityManager
@@ -24,6 +26,8 @@ class MainActivity : Activity() {
     private var pendingOp: Char? = null
     private var freshOperand = true
     private var justEvaluated = false
+
+    private val handler = Handler(Looper.getMainLooper())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -191,6 +195,13 @@ class MainActivity : Activity() {
         if (wasLocked) {
             StoreVpnManager.stop(this)
             Toast.makeText(this, R.string.guard_unlocked_toast, Toast.LENGTH_SHORT).show()
+            // Verify shortly after that the VPN is really gone; stop it again
+            // if the system restarted the service in the meantime.
+            handler.postDelayed({
+                if (!Prefs.isLocked(this) && StoreVpnManager.isBlockingActive()) {
+                    StoreVpnManager.stop(this)
+                }
+            }, 600L)
         } else {
             requestStoreBlock()
             Toast.makeText(this, R.string.guard_locked_toast, Toast.LENGTH_SHORT).show()

@@ -29,6 +29,14 @@ object StoreVpnManager {
     }
 
     fun stop(context: Context) {
+        // An explicit stop intent is handled in onStartCommand, so the VPN is
+        // torn down even if the system still has a start command queued.
+        try {
+            val stop = Intent(context, StoreVpnService::class.java)
+                .setAction(StoreVpnService.ACTION_STOP)
+            context.startService(stop)
+        } catch (_: Exception) {
+        }
         try {
             context.stopService(Intent(context, StoreVpnService::class.java))
         } catch (_: Exception) {
